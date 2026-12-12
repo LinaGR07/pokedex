@@ -1,11 +1,16 @@
 import { createElement, useEffect, useState } from "react";
 import { useParams, NavLink } from "react-router";
+import { useTeamStore } from "./teamStore";
 
 export function PokemonDetail() {
-  const { name } = useParams(); // "ivysaur" si l'adresse est /pokemon/ivysaur
+  const { name } = useParams(); 
   const [pokemon, setPokemon] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+
+  const team = useTeamStore((state) => state.team);
+  const add = useTeamStore((state) => state.add);
+  const remove = useTeamStore((state) => state.remove);
 
   useEffect(() => {
     setLoading(true);
@@ -19,13 +24,16 @@ export function PokemonDetail() {
       .then(setPokemon)
       .catch(setError)
       .finally(() => setLoading(false));
-  }, [name]); // on recharge quand le nom change
+  }, [name]); 
 
   if (loading) return <p>Chargement…</p>;
   if (error?.message === "introuvable") return <p>Ce Pokémon n'existe pas.</p>;
   if (error) return <p>Erreur de chargement</p>;
 
   const image = pokemon.sprites.other["official-artwork"].front_default;
+  const inTeam = team.some((p) => p.id === pokemon.id);
+  const full = team.length >= 6;
+
   return (
     <div>
       <NavLink to="/">← Retour à la liste</NavLink>
@@ -43,6 +51,16 @@ export function PokemonDetail() {
           </li>
         ))}
       </ul>
+      {inTeam ? (
+        <button onClick={() => remove(pokemon.id)}>Retirer de l'équipe</button>
+      ) : (
+        <button
+          disabled={full}
+          onClick={() => add({ id: pokemon.id, name: pokemon.name })}
+        >
+          {full ? "Équipe complète" : "Ajouter à l'équipe"}
+        </button>
+      )}
     </div>
   );
 }
